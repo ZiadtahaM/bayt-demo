@@ -1,0 +1,635 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>بيت — عرض تفاعلي (بيانات وهمية)</title>
+<meta name="description" content="عرض تفاعلي لسبع خطوات: من رسالة صوتية على واتساب لعقد بيع، ببيانات وهمية بالكامل.">
+<style>
+  :root{
+    --bg:#f5f2ea; --ink:#15211c; --muted:#5d6b64; --line:#e2dccd;
+    --green:#0f6b4f; --green-d:#0a4f3a; --wa:#128c7e;
+    --out:#d9fdd3; --in:#ffffff; --sys:#fdf4cd;
+    --card:#ffffff; --amber:#b98a12;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg); color:var(--ink);
+    font-family:"Segoe UI","Noto Kufi Arabic","Noto Sans Arabic",Tahoma,Arial,sans-serif;
+    line-height:1.6;
+  }
+  a{color:var(--green)}
+  .banner{
+    position:sticky; top:0; z-index:50;
+    background:#fff4c2; border-bottom:1px solid #e9cc6b; color:#5c4708;
+    font-size:13px; padding:9px 16px; text-align:center;
+  }
+  .banner strong{color:#4a3906}
+  header.top{
+    max-width:1120px; margin:0 auto; padding:14px 16px 4px;
+    display:flex; align-items:center; gap:16px; flex-wrap:wrap;
+  }
+  .brand{display:flex; align-items:center; gap:10px}
+  .brand svg{display:block}
+  .brand b{font-size:24px; letter-spacing:-.5px}
+  .brand span{
+    font-size:12px; color:var(--muted); border:1px solid var(--line);
+    padding:2px 8px; border-radius:999px; background:#fff;
+  }
+  .dots{display:flex; gap:6px; margin-inline-start:auto; flex-wrap:wrap}
+  .dot{
+    width:28px; height:28px; border-radius:50%; border:1px solid var(--line);
+    background:#fff; color:var(--muted); font-size:12px; cursor:pointer;
+    display:flex; align-items:center; justify-content:center; padding:0;
+  }
+  .dot[data-on="1"]{background:var(--green); border-color:var(--green); color:#fff}
+  .dot[data-done="1"]{background:#e6f0ec; border-color:#b9d5cb; color:var(--green-d)}
+  .dot:disabled{opacity:.45; cursor:default}
+
+  main.stage{
+    max-width:1120px; margin:0 auto; padding:10px 16px 0;
+    display:grid; grid-template-columns:minmax(300px,400px) minmax(300px,1fr);
+    gap:22px; align-items:start;
+  }
+  @media (max-width:860px){ main.stage{grid-template-columns:1fr} }
+
+  .phone{
+    border:9px solid #1d2823; border-radius:30px; background:#ece5dd;
+    height:540px; display:flex; flex-direction:column; overflow:hidden;
+    box-shadow:0 18px 40px rgba(20,40,30,.16);
+  }
+  @media (max-width:860px){ .phone{height:500px} }
+  .wa-head{
+    background:var(--wa); color:#fff; padding:10px 12px;
+    display:flex; align-items:center; gap:10px; flex:0 0 auto;
+  }
+  .wa-head .av{
+    width:34px; height:34px; border-radius:50%; background:#0b6b60;
+    display:flex; align-items:center; justify-content:center; font-weight:700; font-size:15px;
+  }
+  .wa-head .who{font-size:14px; font-weight:600; line-height:1.25}
+  .wa-head .who small{display:block; font-weight:400; font-size:11px; opacity:.9}
+  .chat{
+    flex:1 1 auto; overflow-y:auto; padding:12px 10px 16px;
+    display:flex; flex-direction:column; gap:8px; scroll-behavior:smooth;
+  }
+  .msgwrap{display:flex; flex-direction:column; gap:8px}
+  .bubble{
+    max-width:84%; padding:8px 11px; border-radius:14px; font-size:13.5px;
+    box-shadow:0 1px 1px rgba(0,0,0,.07); word-wrap:break-word;
+  }
+  .bubble.in{align-self:flex-start; background:var(--in); border-top-right-radius:4px}
+  .bubble.out{align-self:flex-end; background:var(--out); border-top-left-radius:4px}
+  .bubble.sys{
+    align-self:center; background:var(--sys); color:#6a5410; font-size:11.5px;
+    border-radius:9px; max-width:94%; text-align:center; box-shadow:none;
+  }
+  .bubble .meta{font-size:10px; color:#7c8a84; margin-top:4px; text-align:left; direction:ltr}
+  .bubble.sys .meta{text-align:center}
+  .pop{animation:pop .34s ease both}
+  @keyframes pop{from{opacity:0; transform:translateY(8px) scale(.98)} to{opacity:1; transform:none}}
+
+  .voice{display:flex; align-items:center; gap:9px; min-width:190px}
+  .play{
+    width:32px; height:32px; border-radius:50%; border:0; background:var(--wa);
+    color:#fff; font-size:13px; cursor:pointer; flex:0 0 auto; display:flex;
+    align-items:center; justify-content:center; padding:0;
+  }
+  .wave{display:flex; align-items:center; gap:2px; height:26px; flex:1 1 auto}
+  .wave i{display:block; width:3px; border-radius:2px; background:#8fb6ab; height:8px}
+  .voice .dur{font-size:11px; color:#5d6b64}
+  .tr{
+    margin-top:7px; padding-top:7px; border-top:1px dashed #d6cfc0;
+    font-size:12.5px; color:#31403a; display:none;
+  }
+  .tr.show{display:block}
+  .tr b{display:block; font-size:10.5px; color:var(--muted); margin-bottom:2px; font-weight:600}
+
+  .pic{margin:0}
+  .pic svg{display:block; width:100%; height:auto; border-radius:9px}
+  .cap{font-size:10px; color:#7c8a84; margin-top:4px}
+
+  .unit{width:100%}
+  .unit .img{border-radius:9px; overflow:hidden; margin-bottom:7px}
+  .unit .img svg{display:block; width:100%; height:auto}
+  .unit h4{margin:0 0 2px; font-size:13.5px}
+  .unit .row{font-size:11.5px; color:#4a5852; display:flex; justify-content:space-between; gap:8px}
+  .unit .price{margin-top:6px; font-weight:700; font-size:14px; color:var(--green-d)}
+  .unit .why{
+    margin-top:6px; font-size:11px; color:#4a5852; background:#f3f7f5;
+    border-radius:7px; padding:6px 8px;
+  }
+  .tag{
+    display:inline-block; font-size:10px; padding:1px 7px; border-radius:999px;
+    background:#e6f0ec; color:var(--green-d); margin-inline-start:6px;
+  }
+  .handoff{
+    border:1px solid #e5c98a; background:#fffaf0; border-radius:10px; padding:8px 10px;
+  }
+  .handoff b{color:var(--amber)}
+  .book{
+    border:1px solid #cddfd7; background:#f5faf8; border-radius:10px; padding:8px 10px;
+  }
+  .deal{
+    border:1px solid #a9d3c2; background:#effaf4; border-radius:10px; padding:9px 11px;
+  }
+  .deal .big{font-size:16px; font-weight:700; color:var(--green-d); margin:2px 0 4px}
+
+  aside.panel{display:flex; flex-direction:column; gap:12px}
+  .pcard{
+    background:var(--card); border:1px solid var(--line); border-radius:16px;
+    padding:16px 18px; box-shadow:0 2px 10px rgba(30,45,38,.04);
+  }
+  .pcard h3{margin:0 0 4px; font-size:16px}
+  .pcard .sub{margin:0 0 12px; font-size:12px; color:var(--muted)}
+  .kv{display:grid; grid-template-columns:auto 1fr; gap:6px 12px; font-size:13px; margin:0}
+  .kv dt{color:var(--muted); white-space:nowrap}
+  .kv dd{margin:0; font-weight:600}
+  .steps-list{list-style:none; margin:10px 0 0; padding:0; font-size:13px}
+  .steps-list li{padding:6px 0; border-top:1px dashed #eae4d6; display:flex; gap:8px}
+  .steps-list li:first-child{border-top:0}
+  .steps-list li span:first-child{color:var(--green); font-weight:700}
+  .note{
+    margin-top:12px; font-size:12px; color:#5c4a10; background:#fff8dc;
+    border:1px solid #ecd98f; border-radius:10px; padding:8px 10px;
+  }
+  .rule{
+    display:flex; align-items:center; gap:8px; font-size:12.5px; margin-top:8px;
+    background:#f7f5ee; border-radius:9px; padding:8px 10px;
+  }
+  .rule .bar{flex:1 1 auto; height:9px; border-radius:5px; background:#e6e0d1; overflow:hidden; position:relative}
+  .rule .bar i{position:absolute; inset-block:0; inset-inline-start:0; display:block; width:0; background:#9dc3b3}
+  .rule .bar i.fill{width:47%; background:var(--green)}
+  .rule .bar b{position:absolute; inset-block:0; inset-inline-start:47%; width:2px; background:#c0392b; display:block}
+
+  .controls{
+    position:sticky; bottom:0; z-index:40;
+    max-width:1120px; margin:14px auto 0; padding:12px 16px;
+    display:flex; align-items:center; gap:10px; flex-wrap:wrap;
+    background:linear-gradient(to top, var(--bg) 68%, rgba(245,242,234,0));
+  }
+  button.btn{
+    border-radius:999px; border:1px solid var(--line); background:#fff; color:var(--ink);
+    padding:10px 20px; font-size:14px; cursor:pointer; font-family:inherit;
+  }
+  button.btn.primary{background:var(--green); border-color:var(--green); color:#fff; font-weight:600}
+  button.btn.primary:disabled{background:#b9c9c1; border-color:#b9c9c1; cursor:default}
+  .counter{font-size:13px; color:var(--muted)}
+
+  section.truth{max-width:1120px; margin:34px auto 0; padding:0 16px 60px}
+  section.truth h2{font-size:19px; margin:0 0 4px}
+  section.truth p.lead{margin:0 0 14px; font-size:13px; color:var(--muted)}
+  table.truth-t{width:100%; border-collapse:collapse; font-size:13px; background:#fff;
+    border:1px solid var(--line); border-radius:14px; overflow:hidden}
+  table.truth-t th, table.truth-t td{padding:10px 12px; text-align:right; vertical-align:top; border-bottom:1px solid #efe9dc}
+  table.truth-t thead th{background:#f0ece1; font-size:12.5px}
+  table.truth-t tbody tr:last-child td{border-bottom:0}
+  table.truth-t td.yes{color:var(--green-d)}
+  table.truth-t td.no{color:#8a4b3a}
+  .foot{margin-top:14px; font-size:12px; color:var(--muted)}
+</style>
+</head>
+<body>
+
+<div class="banner">
+  <strong>عرض توضيحي تفاعلي.</strong>
+  كل الأسماء والأرقام والوحدات والصفقات في الصفحة دي وهمية، ومش بيانات أي عميل أو وكالة حقيقية. الصور رسومات توضيحية، مش صور وحدات.
+</div>
+
+<header class="top">
+  <div class="brand">
+    <svg width="34" height="34" viewBox="0 0 32 32" aria-hidden="true">
+      <rect width="32" height="32" rx="9" fill="#0f6b4f"></rect>
+      <path d="M8 15.4 16 8.6l8 6.8V24a1 1 0 0 1-1 1h-4.6v-6.2h-4.8V25H9a1 1 0 0 1-1-1z" fill="#fff"></path>
+    </svg>
+    <b>بيت</b>
+    <span>عرض تفاعلي — ٧ خطوات</span>
+  </div>
+  <div class="dots" id="dots" aria-label="خطوات العرض"></div>
+</header>
+
+<main class="stage">
+  <section class="phone-wrap">
+    <div class="phone">
+      <div class="wa-head">
+        <div class="av">ب</div>
+        <div class="who">
+          بيت
+          <small>يرد بدل الوسيط — لحد ما يحتاج تدخل بشري</small>
+        </div>
+      </div>
+      <div class="chat" id="chat" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <aside class="panel" id="panel"></aside>
+</main>
+
+<div class="controls">
+  <button class="btn" id="prev">السابق</button>
+  <button class="btn primary" id="next">التالي</button>
+  <span class="counter" id="counter">الخطوة ١ من ٧</span>
+  <button class="btn" id="reset">من الأول</button>
+</div>
+
+<section class="truth">
+  <h2>إيه اللي حقيقي وإيه اللي محاكاة</h2>
+  <p class="lead">العرض ده بيوريك الشكل النهائي للمنتج. الجزء اليمين شغال فعلاً في بيتا بيت النهاردة، والجزء الشمال محاكاة لسه مش مبنية.</p>
+  <table class="truth-t">
+    <thead>
+      <tr>
+        <th style="width:50%">في البيتا الحقيقية — شغال</th>
+        <th style="width:50%">هنا في العرض — محاكاة (مش مبني)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="yes">عملاء بمراحل تدفق واضحة، وكل عميل متسجل عليه مصدره وآخر تواصل</td>
+        <td class="no">قراءة الرسائل الصوتية وتفريغها — مش مبنية</td>
+      </tr>
+      <tr>
+        <td class="yes">مخزون وحدات بالصور والسعر وحالة التسليم</td>
+        <td class="no">قراءة صور العملاء ومطابقتها بوحدة من المخزون — مش مبنية</td>
+      </tr>
+      <tr>
+        <td class="yes">مكتب الوسيط، توزيع العملاء، ومتابعة أداء كل وسيط</td>
+        <td class="no">حد الخصم لكل وسيط والوقف التلقائي عنده — مش مبني</td>
+      </tr>
+      <tr>
+        <td class="yes">شاشة عمولات بالضريبة والتفصيل (٢٥٠٠٠٠ ج.م عمولة على صفقة ١٠ مليون في البيتا)</td>
+        <td class="no">شاشة حجز المعاينة — مش موجودة</td>
+      </tr>
+      <tr>
+        <td class="yes">رد نصي بالمصري على واتساب (اتقاس في اختبار أول رد: ٣١ من ٣٥)</td>
+        <td class="no">إرسال واتساب فعلي — محتاج مفتاح مزوّد الواتساب</td>
+      </tr>
+      <tr>
+        <td class="yes">بوابة موافقة العميل قبل أي متابعة</td>
+        <td class="no">الدفع والاشتراك — مش متوصل</td>
+      </tr>
+    </tbody>
+  </table>
+  <p class="foot">
+    الصفحة دي صفحة عرض واحدة بس: مفيش أي بيانات بتتسجل، ومفيش أي رسالة بتتبعت لأي حد.
+  </p>
+</section>
+
+<script>
+(function(){
+  "use strict";
+
+  var CHAT = document.getElementById('chat');
+  var PANEL = document.getElementById('panel');
+  var DOTS = document.getElementById('dots');
+  var COUNTER = document.getElementById('counter');
+  var BTN_NEXT = document.getElementById('next');
+  var BTN_PREV = document.getElementById('prev');
+  var BTN_RESET = document.getElementById('reset');
+
+  /* ---------- illustrations (inline, labelled as illustrations) ---------- */
+  var SVG_KITCHEN =
+    '<svg viewBox="0 0 320 200" role="img" aria-label="رسم توضيحي لمطبخ">' +
+      '<rect width="320" height="200" fill="#efe1cf"></rect>' +
+      '<rect x="196" y="16" width="104" height="76" rx="4" fill="#cfe3ea" stroke="#c8b49a" stroke-width="5"></rect>' +
+      '<line x1="248" y1="16" x2="248" y2="92" stroke="#c8b49a" stroke-width="5"></line>' +
+      '<line x1="196" y1="54" x2="300" y2="54" stroke="#c8b49a" stroke-width="5"></line>' +
+      '<rect x="14" y="14" width="150" height="50" rx="3" fill="#f8f3ea" stroke="#dcccb4" stroke-width="2"></rect>' +
+      '<line x1="89" y1="14" x2="89" y2="64" stroke="#dcccb4" stroke-width="2"></line>' +
+      '<rect x="56" y="70" width="76" height="16" rx="3" fill="#b6c0ba"></rect>' +
+      '<rect x="0" y="118" width="320" height="13" fill="#3f4a45"></rect>' +
+      '<rect x="0" y="131" width="320" height="69" fill="#e7d7c1"></rect>' +
+      '<rect x="18" y="138" width="78" height="52" rx="2" fill="#f8f3ea" stroke="#dcccb4" stroke-width="2"></rect>' +
+      '<rect x="104" y="138" width="78" height="52" rx="2" fill="#f8f3ea" stroke="#dcccb4" stroke-width="2"></rect>' +
+      '<rect x="198" y="112" width="64" height="9" rx="3" fill="#9aa7a2"></rect>' +
+      '<rect x="272" y="96" width="6" height="22" rx="2" fill="#9aa7a2"></rect>' +
+      '<rect x="186" y="138" width="120" height="52" rx="2" fill="#f8f3ea" stroke="#dcccb4" stroke-width="2"></rect>' +
+      '<line x1="246" y1="138" x2="246" y2="190" stroke="#dcccb4" stroke-width="2"></line>' +
+    '</svg>';
+
+  var SVG_LIVING =
+    '<svg viewBox="0 0 320 200" role="img" aria-label="رسم توضيحي لصالة">' +
+      '<rect width="320" height="200" fill="#e9eef0"></rect>' +
+      '<rect x="0" y="138" width="320" height="62" fill="#cbb69e"></rect>' +
+      '<rect x="16" y="30" width="112" height="104" rx="4" fill="#dbe7ec" stroke="#b7c6cb" stroke-width="5"></rect>' +
+      '<line x1="72" y1="30" x2="72" y2="134" stroke="#b7c6cb" stroke-width="5"></line>' +
+      '<rect x="150" y="96" width="158" height="46" rx="7" fill="#7c8b86"></rect>' +
+      '<rect x="156" y="74" width="44" height="24" rx="5" fill="#93a29c"></rect>' +
+      '<rect x="212" y="74" width="44" height="24" rx="5" fill="#93a29c"></rect>' +
+      '<rect x="150" y="140" width="158" height="8" rx="3" fill="#63706b"></rect>' +
+      '<rect x="140" y="120" width="8" height="26" rx="3" fill="#63706b"></rect>' +
+      '<rect x="310" y="120" width="8" height="26" rx="3" fill="#63706b"></rect>' +
+      '<ellipse cx="88" cy="176" rx="66" ry="16" fill="#b9a68e"></ellipse>' +
+      '<rect x="0" y="0" width="320" height="8" fill="#d5dee1"></rect>' +
+    '</svg>';
+
+  function pic(svg, cap){
+    return '<div class="pic">' + svg + '<div class="cap">' + cap + '</div></div>';
+  }
+
+  /* ---------- the seven steps ---------- */
+  var STEPS = [
+    {
+      name: 'رسالة صوتية',
+      msgs: [
+        { side:'sys', html:'عميلة جديدة على واتساب الوكالة — الرقم وهمي ٠١٠٠ ٠٠٠ ٠١٠١' },
+        { side:'in', html:
+            '<div class="voice">' +
+              '<button class="play" type="button" aria-label="تشغيل الرسالة الصوتية">▶</button>' +
+              '<div class="wave">' +
+                '<i style="height:8px"></i><i style="height:15px"></i><i style="height:11px"></i><i style="height:19px"></i>' +
+                '<i style="height:9px"></i><i style="height:16px"></i><i style="height:22px"></i><i style="height:12px"></i>' +
+                '<i style="height:18px"></i><i style="height:8px"></i><i style="height:14px"></i><i style="height:20px"></i>' +
+                '<i style="height:10px"></i><i style="height:16px"></i><i style="height:9px"></i><i style="height:13px"></i>' +
+              '</div>' +
+              '<span class="dur">٠:١٤</span>' +
+            '</div>' +
+            '<div class="tr" data-auto="1"><b>النص اللي بيت سمعه</b>' +
+              '«لو سمحت، أنا بدور على شقة في الشيخ زايد، تلات غرف، ومحتاجة أستلم على طول. ميزانيتي لحد تلات مليون وأربعمية. أنا شفت إعلان سولانا ويست، وده مطبخ شبه اللي أنا عايزاه.»' +
+            '</div>' +
+            '<div class="meta">٠٩:٤١</div>'
+        }
+      ],
+      panel:
+        '<h3>الخطوة ١ — اللي وصل بيت</h3>' +
+        '<p class="sub">رسالة صوتية على رقم الوكالة، الساعة ٩:٤١ الصبح. مش عميلة مسجلة، أول تواصل.</p>' +
+        '<dl class="kv">' +
+          '<dt>القناة</dt><dd>واتساب</dd>' +
+          '<dt>النوع</dt><dd>رسالة صوتية ١٤ ثانية</dd>' +
+          '<dt>العميلة</dt><dd>منى عبد الرحمن <span class="tag">اسم وهمي</span></dd>' +
+          '<dt>الحالة</dt><dd>جديدة — مفيش وسيط مسؤول لسه</dd>' +
+          '<dt>أول رد</dt><dd>ثانيتين</dd>' +
+        '</dl>' +
+        '<div class="note">اللي بيتعمله هنا: بيت بيفتح الرسالة ويفرّغها ويقرأ نية العميلة قبل ما الوسيط يفتح الموبايل.</div>'
+    },
+    {
+      name: 'النص والنية',
+      msgs: [
+        { side:'out', html:
+            'أهلاً منى 👋 وصلت الرسالة. سمعت اللي قلتيه وطلعت منه الآتي، لو فيه حاجة غلط قوليلي:' +
+            '<div class="unit" style="margin-top:7px">' +
+              '<div class="row"><span>الميزانية</span><span>لحد ٣٬٤٠٠٬٠٠٠ ج.م</span></div>' +
+              '<div class="row"><span>الغرف</span><span>٣ غرف</span></div>' +
+              '<div class="row"><span>المنطقة</span><span>الشيخ زايد</span></div>' +
+              '<div class="row"><span>الاستلام</span><span>فوري</span></div>' +
+              '<div class="row"><span>الدور</span><span>متوسط</span></div>' +
+            '</div>' +
+            '<div class="meta">٠٩:٤١</div>'
+        }
+      ],
+      panel:
+        '<h3>الخطوة ٢ — النص والنية</h3>' +
+        '<p class="sub">بيت حوّل الكلام المصري لطلب منظم، وسأل العميلة تتأكد منه قبل أي حاجة تانية.</p>' +
+        '<dl class="kv">' +
+          '<dt>الميزانية</dt><dd>٣٬٤٠٠٬٠٠٠ ج.م</dd>' +
+          '<dt>الغرف</dt><dd>٣</dd>' +
+          '<dt>المنطقة</dt><dd>الشيخ زايد</dd>' +
+          '<dt>الاستلام</dt><dd>فوري</dd>' +
+          '<dt>الدور</dt><dd>متوسط</dd>' +
+          '<dt>إشارة من الكلام</dt><dd>«مطبخ شبه اللي أنا عايزاه» — العميلة هتبعت صورة</dd>' +
+        '</dl>' +
+        '<div class="rule"><span>الثقة في القراءة</span><div class="bar"><i class="fill"></i></div><span>٩٢٪</span></div>' +
+        '<div class="note">القراءة دي محاكاة في العرض. في البيتا الحقيقية بيت بيرد نص بالمصري، لكن الصوت لسه مش متقرأ.</div>'
+    },
+    {
+      name: 'صورة من العميلة',
+      msgs: [
+        { side:'in', html:
+            pic(SVG_KITCHEN, 'صورة توضيحية — مش صورة وحدة حقيقية') +
+            '<div class="meta">٠٩:٤٢</div>'
+        },
+        { side:'in', html:'ده المطبخ اللي عاجبني، عايزة حاجة زي كده بالظبط.' },
+        { side:'out', html:
+            'شفت الصورة. مطبخ أمريكي مفتوح على الصالة، تشطيب سوبر لوكس، وبنية ٣ غرف — دي نفس مواصفات وحدة عندنا في سولانا ويست.' +
+            '<div class="meta">٠٩:٤٢</div>'
+        }
+      ],
+      panel:
+        '<h3>الخطوة ٣ — قراءة الصورة</h3>' +
+        '<p class="sub">العميلة بعتت صورة مطبخ. بيت قرأ منها التشطيب والتقسيم، وربطها بالمخزون.</p>' +
+        '<dl class="kv">' +
+          '<dt>اللي في الصورة</dt><dd>مطبخ أمريكي، تشطيب سوبر لوكس</dd>' +
+          '<dt>التقسيم</dt><dd>مفتوح على صالة — ٣ غرف</dd>' +
+          '<dt>الربط</dt><dd>سولانا ويست — نفس التشطيب</dd>' +
+          '<dt>الوحدات اللي اتقارنت</dt><dd>١٤ وحدة في المخزون</dd>' +
+        '</dl>' +
+        '<div class="note">قراءة الصور مش مبنية في البيتا. العرض ده بيوضح الشكل اللي هيبقى عليه الرد لما تتبني.</div>'
+    },
+    {
+      name: 'الوحدة الصح',
+      msgs: [
+        { side:'out', html:
+            '<div class="unit">' +
+              '<div class="img">' + SVG_LIVING + '</div>' +
+              '<h4>سولانا ويست — وحدة B-12 <span class="tag">متاحة</span></h4>' +
+              '<div class="row"><span>المساحة</span><span>١٦٥ م²</span></div>' +
+              '<div class="row"><span>الغرف</span><span>٣ غرف + ريسبشن</span></div>' +
+              '<div class="row"><span>الدور</span><span>الثالث</span></div>' +
+              '<div class="row"><span>الاستلام</span><span>فوري</span></div>' +
+              '<div class="price">٣٬٢٥٠٬٠٠٠ ج.م</div>' +
+              '<div class="why">ليه دي: أقرب وحدة للطلب — ٣ غرف، دور متوسط، استلام فوري، وجوه الميزانية بـ١٥٠ ألف.</div>' +
+            '</div>' +
+            '<div class="meta">٠٩:٤٣</div>'
+        }
+      ],
+      panel:
+        '<h3>الخطوة ٤ — الوحدة الصح من المخزون</h3>' +
+        '<p class="sub">بيت مش بيبعت أول وحدة. بيقارن الطلب بالمخزون ويبعت أقرب وحدة، ومعاها السبب.</p>' +
+        '<dl class="kv">' +
+          '<dt>الوحدة</dt><dd>سولانا ويست — B-12</dd>' +
+          '<dt>المساحة</dt><dd>١٦٥ م²</dd>' +
+          '<dt>السعر</dt><dd>٣٬٢٥٠٬٠٠٠ ج.م</dd>' +
+          '<dt>في الميزانية</dt><dd>أقل من ٣٬٤٠٠٬٠٠٠ بـ١٥٠٬٠٠٠</dd>' +
+          '<dt>اتقارنت بـ</dt><dd>١٤ وحدة</dd>' +
+        '</dl>' +
+        '<div class="note">المخزون نفسه حقيقي في البيتا (وحدات بصور وسعر وحالة تسليم). الاختيار التلقائي من الصورة هو المحاكاة.</div>'
+    },
+    {
+      name: 'طلب خصم ١٥٪',
+      msgs: [
+        { side:'in', html:'لو هتخد ١٥٪ خصم أنا أحجز النهاردة.' },
+        { side:'out', html:
+            'أقدر أوصل معاكي لـ٧٪ على طول: السعر يبقى <b>٣٬٠٢٢٬٥٠٠ ج.م</b> بدل ٣٬٢٥٠٬٠٠٠.' +
+            '<div style="margin-top:6px">الـ١٥٪ مش في إيدي — دي محتاجة موافقة سارة فؤاد المسؤولة عن الملف. حوّلتلها المحادثة ومعاها طلبك.</div>' +
+            '<div class="handoff" style="margin-top:7px"><b>وقفت هنا</b> — حد الخصم المسموح لبيت ٧٪. اللي بعده بيحتاج الوسيط بنفسه.</div>' +
+            '<div class="meta">٠٩:٤٥</div>'
+        }
+      ],
+      panel:
+        '<h3>الخطوة ٥ — حد الوسيط، والوقف</h3>' +
+        '<p class="sub">العميلة طلبت ١٥٪. بيت عنده حد مرسوم من الوسيط، فمش بيفاوض على مزاجه.</p>' +
+        '<dl class="kv">' +
+          '<dt>الطلب</dt><dd>خصم ١٥٪ — ٢٬٧٦٢٬٥٠٠ ج.م</dd>' +
+          '<dt>حد بيت</dt><dd>٧٪ — ٣٬٠٢٢٬٥٠٠ ج.م</dd>' +
+          '<dt>القرار</dt><dd>وافق في الحد، ووقف فوقه</dd>' +
+          '<dt>اللي بيحصل بعدها</dt><dd>تحويل للوسيط المسؤول</dd>' +
+        '</dl>' +
+        '<div class="rule"><span>٧٪</span><div class="bar"><i class="fill"></i><b></b></div><span>١٥٪</span></div>' +
+        '<div class="note">حدود الخصم لكل وسيط والوقف التلقائي مش مبنية في البيتا — دي أهم حاجة في العرض، ومحتاجة تتبني قبل أول عميل.</div>'
+    },
+    {
+      name: 'تسليم لسارة وميعاد',
+      msgs: [
+        { side:'sys', html:'بيت وقف الرد التلقائي — سارة فؤاد (الوسيط المسؤول) استلمت المحادثة' },
+        { side:'out', html:
+            '<div class="handoff"><b>سارة فؤاد</b> — وسيطة الملف<br>' +
+              '<span style="font-size:12px;color:#5d6b64">شافت الملخص كامل: الميزانية، ٣ غرف، الشيخ زايد، استلام فوري، الصورة، والوحدة اللي اترشحت.</span>' +
+            '</div>' +
+            '<div class="meta">٠٩:٤٦</div>'
+        },
+        { side:'out', html:
+            '<div class="book"><b>ميعاد معاينة</b><br>' +
+              'الخميس ٥:٠٠ م — سولانا ويست، وحدة B-12<br>' +
+              '<span style="font-size:12px;color:#5d6b64">في ميعاد سارة المتاح، والعميلة أكدت.</span>' +
+            '</div>' +
+            '<div class="meta">٠٩:٤٨</div>'
+        }
+      ],
+      panel:
+        '<h3>الخطوة ٦ — التسليم والميعاد</h3>' +
+        '<p class="sub">بيت مش بيقفل على العميل. بيسلّم للوسيط المسؤول بملخص جاهز، والميعاد بيتحجز في وقت الوسيط.</p>' +
+        '<dl class="kv">' +
+          '<dt>الوسيطة</dt><dd>سارة فؤاد <span class="tag">اسم وهمي</span></dd>' +
+          '<dt>اللي وصلها</dt><dd>ملخص الطلب + الصورة + الوحدة</dd>' +
+          '<dt>الميعاد</dt><dd>الخميس ٥:٠٠ م</dd>' +
+          '<dt>مكان المعاينة</dt><dd>سولانا ويست — B-12</dd>' +
+        '</dl>' +
+        '<div class="note">شاشة الحجز مش موجودة في البيتا (كارت الليد بيتحدد ومش بيفتح). الميعاد هنا محاكاة.</div>'
+    },
+    {
+      name: 'الصفقة والعمولة',
+      msgs: [
+        { side:'sys', html:'الخميس ٥:١٠ م — المعاينة تمت، العميلة وافقت' },
+        { side:'out', html:
+            '<div class="deal"><b>الصفقة اتقفلت</b>' +
+              '<div class="big">٣٬٠٢٢٬٥٠٠ ج.م</div>' +
+              '<div style="font-size:12px">سولانا ويست — B-12 · منى عبد الرحمن · سارة فؤاد</div>' +
+            '</div>' +
+            '<div class="meta">٠٥:١٠</div>'
+        },
+        { side:'out', html:
+            '<b>العمولة</b>' +
+            '<div class="unit" style="margin-top:6px">' +
+              '<div class="row"><span>عمولة الوكالة ٢٫٥٪</span><span>٧٥٬٥٦٣ ج.م</span></div>' +
+              '<div class="row"><span>نصيب سارة ٤٠٪</span><span>٣٠٬٢٢٥ ج.م</span></div>' +
+              '<div class="row"><span>نصيب الوكالة ٦٠٪</span><span>٤٥٬٣٣٨ ج.م</span></div>' +
+            '</div>' +
+            '<div class="meta">٠٥:١١</div>'
+        }
+      ],
+      panel:
+        '<h3>الخطوة ٧ — الصفقة والعمولة</h3>' +
+        '<p class="sub">آخر الخط: الصفقة بتتقفل، والعمولة بتتحسب لوحدها وتظهر على شاشة الوكالة.</p>' +
+        '<dl class="kv">' +
+          '<dt>سعر البيع</dt><dd>٣٬٠٢٢٬٥٠٠ ج.م</dd>' +
+          '<dt>عمولة ٢٫٥٪</dt><dd>٧٥٬٥٦٣ ج.م</dd>' +
+          '<dt>نصيب الوسيطة ٤٠٪</dt><dd>٣٠٬٢٢٥ ج.م</dd>' +
+          '<dt>نصيب الوكالة ٦٠٪</dt><dd>٤٥٬٣٣٨ ج.م</dd>' +
+          '<dt>الوقت من أول رسالة</dt><dd>٤ أيام</dd>' +
+        '</dl>' +
+        '<div class="note">حساب العمولة والضريبة شغال في البيتا فعلاً. الأرقام هنا وهمية.</div>' +
+        '<ul class="steps-list">' +
+          '<li><span>١</span><span>رسالة صوتية</span></li>' +
+          '<li><span>٢</span><span>النص والنية</span></li>' +
+          '<li><span>٣</span><span>صورة من العميلة</span></li>' +
+          '<li><span>٤</span><span>الوحدة الصح</span></li>' +
+          '<li><span>٥</span><span>طلب خصم ١٥٪</span></li>' +
+          '<li><span>٦</span><span>تسليم لسارة وميعاد</span></li>' +
+          '<li><span>٧</span><span>الصفقة والعمولة</span></li>' +
+        '</ul>'
+    }
+  ];
+
+  var cur = 0;
+  var maxSeen = 0;
+
+  function buildDots(){
+    DOTS.innerHTML = '';
+    STEPS.forEach(function(s, i){
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'dot';
+      b.textContent = String(i + 1);
+      b.title = s.name;
+      b.setAttribute('aria-label', 'الخطوة ' + (i + 1) + ': ' + s.name);
+      b.addEventListener('click', function(){ if (i <= maxSeen) go(i); });
+      DOTS.appendChild(b);
+    });
+  }
+
+  function paintDots(){
+    Array.prototype.forEach.call(DOTS.children, function(b, i){
+      b.dataset.on = (i === cur) ? '1' : '0';
+      b.dataset.done = (i < cur) ? '1' : '0';
+      b.disabled = (i > maxSeen);
+    });
+  }
+
+  function render(n, animate){
+    CHAT.innerHTML = '';
+    STEPS.slice(0, n + 1).forEach(function(step, si){
+      var wrap = document.createElement('div');
+      wrap.className = 'msgwrap';
+      step.msgs.forEach(function(m, mi){
+        var b = document.createElement('div');
+        b.className = 'bubble ' + m.side;
+        b.innerHTML = m.html;
+        if (animate && si === n){
+          b.classList.add('pop');
+          b.style.animationDelay = (mi * 0.22) + 's';
+        }
+        wrap.appendChild(b);
+      });
+      CHAT.appendChild(wrap);
+    });
+
+    var pc = document.createElement('div');
+    pc.className = 'pcard' + (animate ? ' pop' : '');
+    pc.innerHTML = STEPS[n].panel;
+    PANEL.innerHTML = '';
+    PANEL.appendChild(pc);
+
+    COUNTER.textContent = 'الخطوة ' + toArabic(n + 1) + ' من ' + toArabic(STEPS.length);
+    BTN_NEXT.disabled = (n === STEPS.length - 1);
+    BTN_PREV.disabled = (n === 0);
+
+    CHAT.scrollTop = CHAT.scrollHeight;
+
+    window.setTimeout(function(){
+      Array.prototype.forEach.call(CHAT.querySelectorAll('.tr[data-auto]'), function(t){
+        t.classList.add('show');
+      });
+      CHAT.scrollTop = CHAT.scrollHeight;
+    }, animate ? 1000 : 0);
+  }
+
+  function toArabic(x){
+    return String(x).replace(/[0-9]/g, function(d){ return '٠١٢٣٤٥٦٧٨٩'[+d]; });
+  }
+
+  function go(n, animate){
+    cur = Math.max(0, Math.min(STEPS.length - 1, n));
+    if (cur > maxSeen) maxSeen = cur;
+    render(cur, animate !== false);
+    paintDots();
+  }
+
+  BTN_NEXT.addEventListener('click', function(){ if (cur < STEPS.length - 1) go(cur + 1); });
+  BTN_PREV.addEventListener('click', function(){ if (cur > 0) go(cur - 1); });
+  BTN_RESET.addEventListener('click', function(){ maxSeen = 0; go(0, true); });
+
+  /* the voice-note play button reveals the transcript on demand too */
+  CHAT.addEventListener('click', function(e){
+    var btn = e.target.closest && e.target.closest('.play');
+    if (!btn) return;
+    var bubble = btn.closest('.bubble');
+    var tr = bubble && bubble.querySelector('.tr');
+    if (tr) tr.classList.toggle('show');
+  });
+
+  buildDots();
+  go(0, true);
+})();
+</script>
+</body>
+</html>
