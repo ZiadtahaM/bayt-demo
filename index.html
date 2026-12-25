@@ -588,6 +588,12 @@
     pc.innerHTML = STEPS[n].panel;
     PANEL.innerHTML = '';
     PANEL.appendChild(pc);
+    fitPage();
+    if (hasRendered){
+      requestAnimationFrame(function(){ revealCard(pc, animate); });
+      window.setTimeout(function(){ revealCard(pc, false); }, 320);
+    }
+    hasRendered = true;
 
     COUNTER.textContent = 'الخطوة ' + toArabic(n + 1) + ' من ' + toArabic(STEPS.length);
     BTN_NEXT.disabled = (n === STEPS.length - 1);
@@ -626,6 +632,44 @@
     var tr = bubble && bubble.querySelector('.tr');
     if (tr) tr.classList.toggle('show');
   });
+
+  /* the banner and the bottom bar are sticky, so the active card has to be brought
+     clear of them on every step change. Both heights are measured at runtime, never assumed. */
+  var hasRendered = false;
+  var BANNER = document.querySelector('.banner');
+  var CONTROLS = document.querySelector('.controls');
+
+  function chromeH(){
+    try {
+      return {
+        banner: BANNER ? BANNER.getBoundingClientRect().height : 0,
+        controls: CONTROLS ? CONTROLS.getBoundingClientRect().height : 0
+      };
+    } catch (e) { return { banner: 0, controls: 0 }; }
+  }
+
+  function fitPage(){
+    try {
+      var h = chromeH();
+      document.body.style.paddingBottom = (h.controls + 16) + 'px';
+      var pc = PANEL.querySelector('.pcard');
+      if (pc) pc.style.scrollMarginTop = (h.banner + 12) + 'px';
+    } catch (e) {}
+  }
+
+  function revealCard(pc, animate){
+    try {
+      var h = chromeH();
+      var r = pc.getBoundingClientRect();
+      var vh = window.innerHeight;
+      if (r.top < h.banner + 8 || r.bottom > vh - h.controls - 8){
+        pc.scrollIntoView({block:'start', behavior: animate ? 'smooth' : 'auto'});
+      }
+    } catch (e) {}
+  }
+
+  window.addEventListener('resize', fitPage);
+  window.addEventListener('load', fitPage);
 
   buildDots();
   go(0, true);
