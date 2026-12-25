@@ -592,6 +592,9 @@
     if (hasRendered){
       requestAnimationFrame(function(){ revealCard(pc, animate); });
       window.setTimeout(function(){ revealCard(pc, false); }, 320);
+    } else {
+      requestAnimationFrame(function(){ revealFirst(pc); });
+      window.setTimeout(function(){ revealFirst(pc); }, 320);
     }
     hasRendered = true;
 
@@ -665,6 +668,25 @@
       if (r.top < h.banner + 8 || r.bottom > vh - h.controls - 8){
         pc.scrollIntoView({block:'start', behavior: animate ? 'smooth' : 'auto'});
       }
+    } catch (e) {}
+  }
+
+  /* First paint: the page has not been scrolled yet, so move it as little as it takes to
+     get the card's heading out from under the bottom bar. A step change gets the full
+     scrollIntoView treatment above; the landing view should not jump that far. */
+  function revealFirst(pc){
+    try {
+      var h = chromeH();
+      var vh = window.innerHeight;
+      var top = h.banner + 8;
+      var limit = vh - h.controls - 8;
+      var r = pc.getBoundingClientRect();
+      var head = pc.querySelector('h3') || pc;
+      var hr = head.getBoundingClientRect();
+      var delta = 0;
+      if (hr.top < top) delta = hr.top - top;
+      else if (hr.bottom > limit) delta = Math.min(hr.bottom - limit, r.top - top);
+      if (Math.abs(delta) > 1) window.scrollBy({ top: delta, behavior: 'auto' });
     } catch (e) {}
   }
 
